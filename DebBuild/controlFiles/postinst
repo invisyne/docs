@@ -9,6 +9,9 @@ docker rm -f app.docu.manual >/dev/null 2>&1 || true
 echo "[CR-Update] Load image (${VERSION})"
 docker load -i /tmp/${DEBTMP}/edge-documentation_${VERSION}.tar
 
+echo "[CR-Update] Reloading proxy (route /docu/)..."
+docker exec system.proxy nginx -t >/dev/null 2>&1 && docker exec system.proxy nginx -s reload >/dev/null 2>&1 || echo "[CR-Update] proxy not reloaded (not running or config invalid)"
+
 echo "[CR-Update] ...done"
 
 echo "[CR-Update] Removing deprecated image..."

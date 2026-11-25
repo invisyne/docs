@@ -1,0 +1,15 @@
+##
+# Documentation (Edge docs) — served under /docu/
+#
+# The site is built with base /docu (DOCS_BASE), so the prefix is passed through
+# unchanged: proxy_pass has no URI part.
+# app.documentation_dynamic: not a container name — declared in
+# proxy-upstreams.d/app.documentation.conf (shipped by edge.documentation).
+##
+
+location = /docu { return 301 /docu/; }
+
+location /docu/ {
+    include proxy_params;
+    proxy_pass http://app.documentation_dynamic;
+}

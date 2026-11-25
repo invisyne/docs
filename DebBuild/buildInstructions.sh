@@ -14,9 +14,13 @@ echo "start to build ${PACKAGE_NAME} deb pack v${VERSION_NEW}"
 mkdir -p "${BUILD_ROOT}/DEBIAN"
 mkdir -p "${BUILD_ROOT}/tmp/${DEBTMP}"
 mkdir -p "${BUILD_ROOT}/etc/crawler/compose/app"
+mkdir -p "${BUILD_ROOT}/etc/crawler/proxy/proxy-locations.d"
+mkdir -p "${BUILD_ROOT}/etc/crawler/proxy/proxy-upstreams.d"
 
 cp "${SCRIPT_DIR}/controlFiles/"* "${BUILD_ROOT}/DEBIAN/"
 cp "${SCRIPT_DIR}/compose/app.documentation.yml" "${BUILD_ROOT}/etc/crawler/compose/app/"
+cp "${SCRIPT_DIR}/proxy/proxy-locations.d/docu.conf.open" "${BUILD_ROOT}/etc/crawler/proxy/proxy-locations.d/"
+cp "${SCRIPT_DIR}/proxy/proxy-upstreams.d/app.documentation.conf" "${BUILD_ROOT}/etc/crawler/proxy/proxy-upstreams.d/"
 
 CONTROL_FILE="${BUILD_ROOT}/DEBIAN/control"
 POSTINST_FILE="${BUILD_ROOT}/DEBIAN/postinst"

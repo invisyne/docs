@@ -117,6 +117,7 @@ jobs:
           docker cp DebBuild/buildInstructions.sh $BUILD_CONTAINER:/tmp/
           docker cp DebBuild/controlFiles $BUILD_CONTAINER:/tmp/
           docker cp DebBuild/compose $BUILD_CONTAINER:/tmp/
+          docker cp DebBuild/proxy $BUILD_CONTAINER:/tmp/
           docker cp /tmp/edge-documentation_${VERSION}.tar $BUILD_CONTAINER:/tmp/
 
           docker exec $BUILD_CONTAINER bash /tmp/buildInstructions.sh ${VERSION}
