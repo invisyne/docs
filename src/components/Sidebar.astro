@@ -1,12 +1,13 @@
 ---
 import type { Props } from '@astrojs/starlight/props';
 import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { withBase, stripBase } from '../utils/base';
 
 const locale = Astro.props.locale ?? '';
 const isDE = locale === 'de';
-const prefix = isDE ? '/de' : '';
+const prefix = withBase(isDE ? '/de' : '');
 const singleProduct = !!process.env.DOCS_PRODUCT;
-const currentPath = Astro.url.pathname;
+const currentPath = stripBase(Astro.url.pathname);
 ---
 
 <!-- Pre-define sl-sidebar-restore as no-op so Starlight's SidebarPersister
@@ -120,10 +121,12 @@ const currentPath = Astro.url.pathname;
 </style>
 
 <script>
+  import { withBase, stripBase } from '../utils/base';
+
   const STORAGE_KEY = 'sl-sidebar-open';
 
   function productPrefix(pathname: string): string | null {
-    const p = pathname.replace(/^\/de(\/|$)/, '/');
+    const p = stripBase(pathname).replace(/^\/de(\/|$)/, '/');
     if (p.startsWith('/edge'))      return 'Edge';
     if (p.startsWith('/hub'))       return 'Hub';
     if (p.startsWith('/companion')) return 'Companion';
@@ -197,11 +200,11 @@ const currentPath = Astro.url.pathname;
       (el as HTMLElement).dataset.logoApplied = '1';
       const product = PRODUCT_LOGOS[label];
       const light = document.createElement('img');
-      light.src = `/logos/${product}-black.svg`;
+      light.src = withBase(`/logos/${product}-black.svg`);
       light.alt = label;
       light.className = 'product-logo dark:sl-hidden';
       const dark = document.createElement('img');
-      dark.src = `/logos/${product}-white.svg`;
+      dark.src = withBase(`/logos/${product}-white.svg`);
       dark.alt = label;
       dark.className = 'product-logo light:sl-hidden';
       el.replaceChildren(light, dark);

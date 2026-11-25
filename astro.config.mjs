@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import rehypeBase from './src/plugins/rehype-base.mjs';
 
 // Single-product build (e.g. offline docs shipped with a device): DOCS_PRODUCT=edge
 // limits the sidebar to that product and redirects the site root to its overview.
@@ -11,6 +12,13 @@ if (PRODUCT && !(PRODUCT in PRODUCT_LABELS)) {
 	throw new Error(`Unknown DOCS_PRODUCT "${PRODUCT}" (expected one of: ${Object.keys(PRODUCT_LABELS).join(', ')})`);
 }
 
+// Sub-path hosting (e.g. DOCS_BASE=/docu for the Edge offline docs served by the device
+// proxy under /docu/). Empty = served from the root.
+const BASE = process.env.DOCS_BASE || '';
+if (BASE && !/^\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.test(BASE)) {
+	throw new Error(`Invalid DOCS_BASE "${BASE}" (expected e.g. "/docu", no trailing slash)`);
+}
+
 // https://astro.build/config
 export default defineConfig({
 	// Set site and base for GitHub Pages.
@@ -18,17 +26,20 @@ export default defineConfig({
 	// For an org page (github.com/ORG/ORG.github.io): site='https://ORG.github.io', no base needed
 	// Overridable so the preview-deploy workflow can build against docs-preview.invisyne.com.
 	site: process.env.SITE_URL ?? 'https://docs.invisyne.com',
+	...(BASE ? { base: BASE } : {}),
 	redirects: PRODUCT
-		? { '/': `/${PRODUCT}`, '/de': `/de/${PRODUCT}` }
+		? { '/': `${BASE}/${PRODUCT}`, '/de': `${BASE}/de/${PRODUCT}` }
 		: {
-				'/deepview/overview-dashboards': '/deepview/metrics',
-				'/de/deepview/overview-dashboards': '/de/deepview/metrics',
+				'/deepview/overview-dashboards': `${BASE}/deepview/metrics`,
+				'/de/deepview/overview-dashboards': `${BASE}/de/deepview/metrics`,
 			},
 	markdown: {
 		// Astro leaves this unset by default; @astrojs/mdx reads it directly to decide
 		// whether to enable GFM tables, so without this .mdx tables silently fall back
 		// to plain text while .md tables keep working via a different internal default.
 		gfm: true,
+		// Hand-written root-relative links in content are not rewritten by Astro's `base`
+		rehypePlugins: BASE ? [[rehypeBase, { base: BASE }]] : [],
 	},
 	image: {
 		// Allow large animated GIFs (screen recordings) that exceed Sharp's default pixel limit

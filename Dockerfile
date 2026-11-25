@@ -15,6 +15,10 @@ COPY . .
 # Edge documentation image). Empty = full documentation.
 ARG DOCS_PRODUCT=
 ENV DOCS_PRODUCT=$DOCS_PRODUCT
+# Optional: serve the site under a sub-path (e.g. DOCS_BASE=/docu when the device
+# proxy publishes it at /docu/). Empty = served from the root.
+ARG DOCS_BASE=
+ENV DOCS_BASE=$DOCS_BASE
 RUN if [ -n "$DOCS_PRODUCT" ]; then node scripts/filter-product.js "$DOCS_PRODUCT"; fi
 
 ARG RELEASE_NOTES_PATH=
@@ -28,8 +32,11 @@ RUN if [ -n "$RELEASE_NOTES_PATH" ]; then \
 # Stage 2: serve
 FROM nginx:1.27-alpine
 
-COPY --from=builder /app/dist /usr/share/nginx/html
+ARG DOCS_BASE=
+# The site is built for DOCS_BASE, so the files must also live below that path
+COPY --from=builder /app/dist /usr/share/nginx/html${DOCS_BASE}
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+RUN if [ -n "$DOCS_BASE" ]; then sed -i "s#/index.html;#${DOCS_BASE}/index.html;#" /etc/nginx/conf.d/default.conf; fi
 
 EXPOSE 8080

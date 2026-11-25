@@ -1,10 +1,12 @@
 ---
+import { withBase, stripBase } from '../utils/base';
+
 // Matches Starlight's own PageTitle.astro anchor id.
 const PAGE_TITLE_ID = '_top';
 
 const PRODUCTS = ['hub', 'edge', 'companion', 'deepview'];
 
-const segments = Astro.url.pathname.split('/').filter(Boolean);
+const segments = stripBase(Astro.url.pathname).split('/').filter(Boolean);
 const product =
   segments.length === 1 && PRODUCTS.includes(segments[0])
     ? segments[0]
@@ -17,14 +19,14 @@ const { entry } = Astro.locals.starlightRoute;
 
 {product ? (
   <div class="page-title-logo">
-    <img src={`/logos/${product}-light.svg`} alt={entry.data.title} class="dark:sl-hidden" />
-    <img src={`/logos/${product}-dark.svg`} alt={entry.data.title} class="light:sl-hidden" />
+    <img src={withBase(`/logos/${product}-light.svg`)} alt={entry.data.title} class="dark:sl-hidden" />
+    <img src={withBase(`/logos/${product}-dark.svg`)} alt={entry.data.title} class="light:sl-hidden" />
     {product === 'deepview' && (
       <p class="page-title-powered">
         powered by{' '}
         <a href="https://www.marpledata.com/marple-insight" target="_blank" rel="noopener">
-          <img src="/logos/marple-light.svg" alt="Marple" class="dark:sl-hidden" />
-          <img src="/logos/marple-dark.svg" alt="Marple" class="light:sl-hidden" />
+          <img src={withBase('/logos/marple-light.svg')} alt="Marple" class="dark:sl-hidden" />
+          <img src={withBase('/logos/marple-dark.svg')} alt="Marple" class="light:sl-hidden" />
           Insight
         </a>
       </p>

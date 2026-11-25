@@ -1,11 +1,13 @@
 ---
 import type { Props } from '@astrojs/starlight/props';
+import { withBase, stripBase } from '../utils/base';
 
 const locale = Astro.props.locale ?? '';
 const isDE = locale === 'de';
 
-const enHref = Astro.url.pathname.replace(/^\/de\//, '/').replace(/^\/de$/, '/');
-const deHref = locale === 'de' ? Astro.url.pathname : '/de' + Astro.url.pathname;
+const pagePath = stripBase(Astro.url.pathname);
+const enHref = withBase(pagePath.replace(/^\/de\//, '/').replace(/^\/de$/, '/'));
+const deHref = withBase(locale === 'de' ? pagePath : '/de' + pagePath);
 ---
 
 <div class="lang-switcher">
@@ -14,16 +16,18 @@ const deHref = locale === 'de' ? Astro.url.pathname : '/de' + Astro.url.pathname
 </div>
 
 <script>
+  import { withBase, stripBase } from '../utils/base';
+
   function updateLangSwitcher() {
-    const path = window.location.pathname;
+    const path = stripBase(window.location.pathname);
     const isDE = path === '/de' || path.startsWith('/de/');
     const dePath = isDE ? path : '/de' + path;
     const enPath = isDE ? path.replace(/^\/de\//, '/').replace(/^\/de$/, '/') : path;
 
     const deBtn = document.getElementById('lang-de') as HTMLAnchorElement | null;
     const enBtn = document.getElementById('lang-en') as HTMLAnchorElement | null;
-    if (deBtn) { deBtn.href = dePath; deBtn.classList.toggle('lang-active', isDE); }
-    if (enBtn) { enBtn.href = enPath; enBtn.classList.toggle('lang-active', !isDE); }
+    if (deBtn) { deBtn.href = withBase(dePath); deBtn.classList.toggle('lang-active', isDE); }
+    if (enBtn) { enBtn.href = withBase(enPath); enBtn.classList.toggle('lang-active', !isDE); }
   }
 
   updateLangSwitcher();

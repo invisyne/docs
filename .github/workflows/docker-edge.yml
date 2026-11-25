@@ -102,6 +102,7 @@ jobs:
           VERSION="${{ steps.version.outputs.pkg_version }}"
           docker build \
             --build-arg DOCS_PRODUCT=edge \
+            --build-arg DOCS_BASE=/docu \
             --build-arg RELEASE_NOTES_PATH=release-notes \
             -t edge-documentation:${VERSION} .
           docker save edge-documentation:${VERSION} -o /tmp/edge-documentation_${VERSION}.tar

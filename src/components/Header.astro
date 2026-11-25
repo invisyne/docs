@@ -4,17 +4,19 @@ import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import Search from 'virtual:starlight/components/Search';
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import { withBase, stripBase } from '../utils/base';
 
 const locale = Astro.props.locale ?? '';
 const isDE = locale === 'de';
-const isSplash = Astro.url.pathname === '/' || Astro.url.pathname === '/de/';
+const pagePath = stripBase(Astro.url.pathname);
+const isSplash = pagePath === '/' || pagePath === '/de/';
 const hasSidebar = (Astro.props.hasSidebar ?? true) && !isSplash;
 
 const singleProduct = !!process.env.DOCS_PRODUCT;
-const hubHref       = isDE ? '/de/hub'       : '/hub';
-const edgeHref      = isDE ? '/de/edge'      : '/edge';
-const companionHref = isDE ? '/de/companion' : '/companion';
-const deepviewHref  = isDE ? '/de/deepview'  : '/deepview';
+const hubHref       = withBase(isDE ? '/de/hub'       : '/hub');
+const edgeHref      = withBase(isDE ? '/de/edge'      : '/edge');
+const companionHref = withBase(isDE ? '/de/companion' : '/companion');
+const deepviewHref  = withBase(isDE ? '/de/deepview'  : '/deepview');
 ---
 
 <div class="header">
@@ -241,6 +243,8 @@ const deepviewHref  = isDE ? '/de/deepview'  : '/deepview';
 </style>
 
 <script>
+  import { withBase, stripBase } from '../utils/base';
+
   // ── Changelog version badges ──────────────────────────────
   function initChangelogBadges() {
     const isChangelog = window.location.pathname.includes('changelog');
@@ -483,8 +487,8 @@ const deepviewHref  = isDE ? '/de/deepview'  : '/deepview';
 
   // ── Keep language prefix when navigating between products ────
   function updateProductNavLinks() {
-    const isDE   = window.location.pathname.startsWith('/de');
-    const prefix = isDE ? '/de' : '';
+    const isDE   = stripBase(window.location.pathname).startsWith('/de');
+    const prefix = withBase(isDE ? '/de' : '');
     const hub      = document.getElementById('pnav-hub')      as HTMLAnchorElement | null;
     const edge     = document.getElementById('pnav-edge')     as HTMLAnchorElement | null;
     const comp     = document.getElementById('pnav-companion') as HTMLAnchorElement | null;
@@ -496,7 +500,7 @@ const deepviewHref  = isDE ? '/de/deepview'  : '/deepview';
   }
 
   function setActiveProduct() {
-    const path     = window.location.pathname;
+    const path     = stripBase(window.location.pathname);
     const hub      = document.getElementById('pnav-hub');
     const edge     = document.getElementById('pnav-edge');
     const comp     = document.getElementById('pnav-companion');
@@ -560,8 +564,8 @@ const deepviewHref  = isDE ? '/de/deepview'  : '/deepview';
 
   // Also update splash nav hrefs after navigation (locale can change)
   function updateSplashNavLinks() {
-    const isDE   = window.location.pathname.startsWith('/de');
-    const prefix = isDE ? '/de' : '';
+    const isDE   = stripBase(window.location.pathname).startsWith('/de');
+    const prefix = withBase(isDE ? '/de' : '');
     const links  = document.querySelectorAll<HTMLAnchorElement>('.msn-link');
     const targets = [prefix + '/hub', prefix + '/edge', prefix + '/companion', prefix + '/deepview'];
     links.forEach((a, i) => { if (targets[i]) a.href = targets[i]; });
