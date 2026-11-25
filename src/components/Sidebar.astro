@@ -5,6 +5,7 @@ import Default from '@astrojs/starlight/components/Sidebar.astro';
 const locale = Astro.props.locale ?? '';
 const isDE = locale === 'de';
 const prefix = isDE ? '/de' : '';
+const singleProduct = !!process.env.DOCS_PRODUCT;
 const currentPath = Astro.url.pathname;
 ---
 
@@ -25,12 +26,12 @@ const currentPath = Astro.url.pathname;
   } catch(e) {}
 </script>
 
-<nav class="mobile-product-nav" aria-label="Products">
+{!singleProduct && <nav class="mobile-product-nav" aria-label="Products">
   <a href={`${prefix}/hub`}       class:list={['mpnav', { 'mpnav-active': currentPath.includes('/hub') }]}>Hub</a>
   <a href={`${prefix}/edge`}      class:list={['mpnav', { 'mpnav-active': currentPath.includes('/edge') }]}>Edge (Crawler)</a>
   <a href={`${prefix}/companion`} class:list={['mpnav', { 'mpnav-active': currentPath.includes('/companion') }]}>Companion</a>
   <a href={`${prefix}/deepview`}  class:list={['mpnav', { 'mpnav-active': currentPath.includes('/deepview') }]}>Deepview</a>
-</nav>
+</nav>}
 
 <Default {...Astro.props} />
 

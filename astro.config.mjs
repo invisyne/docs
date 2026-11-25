@@ -2,6 +2,15 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
+// Single-product build (e.g. offline docs shipped with a device): DOCS_PRODUCT=edge
+// limits the sidebar to that product and redirects the site root to its overview.
+// Content of other products is removed beforehand by scripts/filter-product.js.
+const PRODUCT = process.env.DOCS_PRODUCT || '';
+const PRODUCT_LABELS = { edge: 'Edge (Crawler)', companion: 'Companion', hub: 'Hub', deepview: 'Deepview' };
+if (PRODUCT && !(PRODUCT in PRODUCT_LABELS)) {
+	throw new Error(`Unknown DOCS_PRODUCT "${PRODUCT}" (expected one of: ${Object.keys(PRODUCT_LABELS).join(', ')})`);
+}
+
 // https://astro.build/config
 export default defineConfig({
 	// Set site and base for GitHub Pages.
@@ -9,10 +18,12 @@ export default defineConfig({
 	// For an org page (github.com/ORG/ORG.github.io): site='https://ORG.github.io', no base needed
 	// Overridable so the preview-deploy workflow can build against docs-preview.invisyne.com.
 	site: process.env.SITE_URL ?? 'https://docs.invisyne.com',
-	redirects: {
-		'/deepview/overview-dashboards': '/deepview/metrics',
-		'/de/deepview/overview-dashboards': '/de/deepview/metrics',
-	},
+	redirects: PRODUCT
+		? { '/': `/${PRODUCT}`, '/de': `/de/${PRODUCT}` }
+		: {
+				'/deepview/overview-dashboards': '/deepview/metrics',
+				'/de/deepview/overview-dashboards': '/de/deepview/metrics',
+			},
 	markdown: {
 		// Astro leaves this unset by default; @astrojs/mdx reads it directly to decide
 		// whether to enable GFM tables, so without this .mdx tables silently fall back
@@ -243,7 +254,7 @@ export default defineConfig({
 						},
 					],
 				},
-			],
+			].filter((group) => !PRODUCT || group.label === PRODUCT_LABELS[PRODUCT]),
 		}),
 	],
 });

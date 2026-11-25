@@ -10,6 +10,7 @@ const isDE = locale === 'de';
 const isSplash = Astro.url.pathname === '/' || Astro.url.pathname === '/de/';
 const hasSidebar = (Astro.props.hasSidebar ?? true) && !isSplash;
 
+const singleProduct = !!process.env.DOCS_PRODUCT;
 const hubHref       = isDE ? '/de/hub'       : '/hub';
 const edgeHref      = isDE ? '/de/edge'      : '/edge';
 const companionHref = isDE ? '/de/companion' : '/companion';
@@ -22,12 +23,12 @@ const deepviewHref  = isDE ? '/de/deepview'  : '/deepview';
     <span class="docs-label">docs</span>
   </div>
 
-  <nav class="product-nav">
+  {!singleProduct && <nav class="product-nav">
     <a href={hubHref}       class="pnav" id="pnav-hub">Hub</a>
     <a href={edgeHref}      class="pnav" id="pnav-edge">Edge (Crawler)</a>
     <a href={companionHref} class="pnav" id="pnav-companion">Companion</a>
     <a href={deepviewHref}  class="pnav" id="pnav-deepview">Deepview</a>
-  </nav>
+  </nav>}
 
   <div class="header-spacer"></div>
 
@@ -47,10 +48,12 @@ const deepviewHref  = isDE ? '/de/deepview'  : '/deepview';
 </div>
 
 <nav class="mobile-splash-nav print:hidden" id="mobile-splash-nav" hidden>
+  {!singleProduct && <>
   <a href={hubHref}       class="msn-link">Hub</a>
   <a href={edgeHref}      class="msn-link">Edge (Crawler)</a>
   <a href={companionHref} class="msn-link">Companion</a>
   <a href={deepviewHref}  class="msn-link">Deepview</a>
+  </>}
 </nav>
 
 <style>

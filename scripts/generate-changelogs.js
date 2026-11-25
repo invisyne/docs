@@ -17,7 +17,10 @@ const RELEASE_NOTES_ROOT = process.argv[2]
     ? resolve(process.cwd(), process.env.RELEASE_NOTES_PATH)
     : resolve(DOCS_ROOT, '..', 'release-notes');
 
-const PRODUCTS = ['edge', 'companion', 'hub'];
+// DOCS_PRODUCT limits generation to one product (single-product builds)
+const PRODUCTS = ['edge', 'companion', 'hub'].filter(
+  p => !process.env.DOCS_PRODUCT || p === process.env.DOCS_PRODUCT
+);
 
 const LOCALES = [
   { code: 'en', docsDir: '',   datePattern: /\*\*Released:\*\*\s*(.+)/  },

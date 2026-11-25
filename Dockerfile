@@ -11,6 +11,12 @@ RUN npm ci
 
 COPY . .
 
+# Optional: build a single-product site (e.g. DOCS_PRODUCT=edge for an offline
+# Edge documentation image). Empty = full documentation.
+ARG DOCS_PRODUCT=
+ENV DOCS_PRODUCT=$DOCS_PRODUCT
+RUN if [ -n "$DOCS_PRODUCT" ]; then node scripts/filter-product.js "$DOCS_PRODUCT"; fi
+
 ARG RELEASE_NOTES_PATH=
 RUN if [ -n "$RELEASE_NOTES_PATH" ]; then \
       RELEASE_NOTES_PATH="$RELEASE_NOTES_PATH" node scripts/generate-changelogs.js; \
