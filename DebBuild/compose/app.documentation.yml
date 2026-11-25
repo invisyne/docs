@@ -1,0 +1,15 @@
+services:
+  documentation:
+    image: edge-documentation:1.0.0
+    container_name: app.documentation
+    hostname: app.documentation
+    profiles:
+    - app
+    restart: always
+    ports:
+    - target: 8080
+      published: 8028
+      protocol: tcp
+      host_ip: 127.0.0.1
+    networks:
+      cc-nat:

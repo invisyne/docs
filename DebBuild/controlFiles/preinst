@@ -1,0 +1,3 @@
+VERSION=x.x.x
+
+echo "[CR-Update] install edge documentation [v$VERSION] ..."

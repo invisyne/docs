@@ -1,0 +1,17 @@
+VERSION=x.x.x
+DEBTMP=edge-documentation
+
+echo "[CR-Update] start install edge documentation [v$VERSION] ..."
+
+echo "[CR-Update] Removing container of replaced package (crawler.app.docu.manual)..."
+docker rm -f app.docu.manual >/dev/null 2>&1 || true
+
+echo "[CR-Update] Load image (${VERSION})"
+docker load -i /tmp/${DEBTMP}/edge-documentation_${VERSION}.tar
+
+echo "[CR-Update] ...done"
+
+echo "[CR-Update] Removing deprecated image..."
+docker images -q --filter reference=edge-documentation --filter before=edge-documentation:${VERSION} | xargs -r docker rmi
+
+echo "[CR-Update] Finished updating edge documentation"

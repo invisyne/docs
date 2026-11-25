@@ -1,0 +1,12 @@
+Package: edge.documentation
+Version: x.x.x
+Section: custom
+Priority: optional
+Architecture: amd64
+Essential: no
+Installed-Size: 1024
+Maintainer: dr-ecklebe.de
+Depends: crawler.host.dockerenvironment (>= 1.0)
+Description: Offline Edge documentation served from a local container
+Replaces: crawler.app.docu.manual
+Conflicts: crawler.app.docu.manual

@@ -1,0 +1,157 @@
+name: Build Edge Docs Image & Debian Package
+
+# Builds the single-product (Edge only) documentation as
+#   - a Docker image  -> ECR (edge/documentation)
+#   - a Debian package (contains the image as TAR + compose file) -> S3
+# for offline delivery with the Edge device.
+#
+# The package version is NOT derived from the docs repo: it is the latest released
+# Edge version in the private release-notes repo (highest edge/<x.y.z> folder,
+# folders marked -upcoming are ignored).
+#
+# Docs-only corrections without a new Edge release: start the workflow manually
+# (Actions -> this workflow -> Run workflow) and enter a revision. The package then
+# becomes <edge-version>-<revision>, e.g. 2.22.1-2. Each revision can be built once.
+
+on:
+  push:
+    tags:
+      - 'edge-documentation-*'
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: 'Debian revision for a docs-only rebuild of the current Edge version (e.g. 2 -> 2.22.1-2). Empty = no revision.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  ECR_REPOSITORY: 343781770623.dkr.ecr.eu-central-1.amazonaws.com/edge/documentation
+  S3_BUCKET: 343781770623-edge-packages
+  S3_PREFIX: app/documentation
+
+concurrency:
+  group: docker-edge
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Build Image, Debian Package & Upload
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate release-notes access token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RELEASE_NOTES_APP_ID }}
+          private-key: ${{ secrets.RELEASE_NOTES_APP_KEY }}
+          owner: invisyne
+          repositories: release-notes
+
+      - name: Checkout release-notes
+        uses: actions/checkout@v4
+        with:
+          repository: invisyne/release-notes
+          token: ${{ steps.app-token.outputs.token }}
+          path: release-notes
+
+      - name: Determine Edge version from release-notes
+        id: version
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          VERSION="$(ls -1 release-notes/edge \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+            | sort -V | tail -1)"
+          if [ -z "$VERSION" ]; then
+            echo "::error::Keine veroeffentlichte Edge-Version in release-notes/edge gefunden."
+            exit 1
+          fi
+          if [ -n "${REVISION:-}" ]; then
+            if ! [[ "$REVISION" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Revision '$REVISION' ist ungueltig (positive ganze Zahl erwartet)."
+              exit 1
+            fi
+            VERSION="${VERSION}-${REVISION}"
+          fi
+          echo "pkg_version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Package version: ${VERSION}"
+
+      - name: Configure AWS Credentials (S3, Sperre)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.INVISYNE_AWS_DEV_S3_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.INVISYNE_AWS_DEV_S3_SECRET_ACCESS_KEY }}
+          aws-region: eu-central-1
+
+      - name: Sperre falls Paket dieser Version bereits existiert
+        run: |
+          KEY="${{ env.S3_PREFIX }}/edge.documentation_${{ steps.version.outputs.pkg_version }}.deb"
+          if aws s3api head-object --bucket "${{ env.S3_BUCKET }}" --key "$KEY" >/dev/null 2>&1; then
+            echo "::error::$KEY existiert bereits in S3. Neue Edge-Version veroeffentlichen oder eine hoehere Revision angeben."
+            exit 1
+          fi
+
+      - name: Build Docker Image
+        run: |
+          VERSION="${{ steps.version.outputs.pkg_version }}"
+          docker build \
+            --build-arg DOCS_PRODUCT=edge \
+            --build-arg RELEASE_NOTES_PATH=release-notes \
+            -t edge-documentation:${VERSION} .
+          docker save edge-documentation:${VERSION} -o /tmp/edge-documentation_${VERSION}.tar
+
+      - name: Build Debian Package (Debian Buster Container)
+        run: |
+          VERSION="${{ steps.version.outputs.pkg_version }}"
+          BUILD_CONTAINER="build-edgedocumentation-deb"
+
+          docker run --name $BUILD_CONTAINER -d debian:buster tail -f /dev/null
+
+          docker cp DebBuild/buildInstructions.sh $BUILD_CONTAINER:/tmp/
+          docker cp DebBuild/controlFiles $BUILD_CONTAINER:/tmp/
+          docker cp DebBuild/compose $BUILD_CONTAINER:/tmp/
+          docker cp /tmp/edge-documentation_${VERSION}.tar $BUILD_CONTAINER:/tmp/
+
+          docker exec $BUILD_CONTAINER bash /tmp/buildInstructions.sh ${VERSION}
+
+          docker cp $BUILD_CONTAINER:/tmp/edge.documentation_${VERSION}.deb /tmp/
+
+          docker stop $BUILD_CONTAINER
+          docker rm $BUILD_CONTAINER
+
+      - name: Configure AWS Credentials (ECR)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.INVISYNE_AWS_DEV_ECR_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.INVISYNE_AWS_DEV_ECR_SECRET_ACCESS_KEY }}
+          aws-region: eu-central-1
+
+      - name: Log in to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Push Docker Image to ECR
+        run: |
+          VERSION="${{ steps.version.outputs.pkg_version }}"
+          for TAG in "${VERSION}" latest; do
+            docker tag edge-documentation:${VERSION} "${{ env.ECR_REPOSITORY }}:${TAG}"
+            docker push "${{ env.ECR_REPOSITORY }}:${TAG}"
+          done
+
+      - name: Configure AWS Credentials (S3)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.INVISYNE_AWS_DEV_S3_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.INVISYNE_AWS_DEV_S3_SECRET_ACCESS_KEY }}
+          aws-region: eu-central-1
+
+      - name: Upload Debian Package to S3
+        run: |
+          VERSION="${{ steps.version.outputs.pkg_version }}"
+          aws s3 cp /tmp/edge.documentation_${VERSION}.deb \
+            s3://${{ env.S3_BUCKET }}/${{ env.S3_PREFIX }}/edge.documentation_${VERSION}.deb
